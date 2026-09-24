@@ -61,6 +61,10 @@ export async function createUser(_prev: UserFormState, formData: FormData): Prom
     return { error: "Nombre, correo y contraseña son obligatorios." };
   }
 
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Correo con formato inválido." };
+  }
+
   if (password.length < 4) {
     return { error: "La contraseña debe tener al menos 4 caracteres." };
   }
