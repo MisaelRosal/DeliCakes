@@ -41,3 +41,7 @@ dev-log.txt*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# ai agent instructions
+CLAUDE.md
+AGENTS.md
