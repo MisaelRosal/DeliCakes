@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUser, deleteUser, type UserFormState } from "@/app/actions/auth";
 import type { AdminUser } from "@/app/actions/users";
+import { FeedbackBanner, useActionFeedback, useTransientFeedback } from "@/components/transient-feedback";
 
 const emptyState: UserFormState = {};
 
@@ -16,9 +17,18 @@ export function UsersPanel({ users, currentUserId }: { users: AdminUser[]; curre
   const [form, setForm] = useState({ name: "", email: "", password: "", role: "EMPLOYEE" });
   const [state, formAction, pending] = useActionState(createUser, emptyState);
   const [deleteState, deleteAction, deletePending] = useActionState(deleteUser, emptyState);
+  const { feedback, show, clear } = useTransientFeedback();
+
+  useActionFeedback(state, show);
+  useActionFeedback(deleteState, show);
+
+  useEffect(() => {
+    if (pending || deletePending) clear();
+  }, [pending, deletePending, clear]);
 
   return (
     <div className="space-y-5">
+      <FeedbackBanner feedback={feedback} onClose={clear} />
       <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="mb-1 text-sm font-semibold">Crear usuario</h2>
         <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
@@ -90,33 +100,12 @@ export function UsersPanel({ users, currentUserId }: { users: AdminUser[]; curre
             </button>
           </div>
         </form>
-
-        {state.error ? (
-          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
-            {state.error}
-          </p>
-        ) : null}
-        {state.success ? (
-          <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
-            {state.success}
-          </p>
-        ) : null}
       </section>
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <h2 className="text-sm font-semibold">Usuarios ({users.length})</h2>
         </div>
-        {deleteState.error ? (
-          <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
-            {deleteState.error}
-          </p>
-        ) : null}
-        {deleteState.success ? (
-          <p role="status" className="border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
-            {deleteState.success}
-          </p>
-        ) : null}
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead>

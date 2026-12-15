@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   approveDailyClosure,
@@ -9,6 +9,7 @@ import {
   type ClosureResultView,
 } from "@/app/actions/closures";
 import { CLOSURE_STATUS_LABELS, formatDate, formatMoney } from "@/lib/data";
+import { FeedbackBanner, useActionFeedback, useTransientFeedback } from "@/components/transient-feedback";
 
 const emptyDeleteState: ClosureActionState = {};
 
@@ -44,13 +45,20 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: str
 export function ClosuresPanel({ closures }: { closures: ClosureResultView[] }) {
   const router = useRouter();
   const [deleteState, deleteAction, deletePending] = useActionState(deleteDailyClosure, emptyDeleteState);
+  const { feedback, show, clear } = useTransientFeedback();
+
+  useActionFeedback(deleteState, show);
+
+  useEffect(() => {
+    if (deletePending) clear();
+  }, [deletePending, clear]);
 
   async function handleApprove(formData: FormData) {
     await approveDailyClosure(formData);
     router.refresh();
   }
 
-  if (closures.length === 0 && !deleteState.error && !deleteState.success) {
+  if (closures.length === 0 && !feedback) {
     return (
       <p className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-400 dark:border-slate-800 dark:bg-slate-900">
         Aún no hay cierres enviados.
@@ -60,16 +68,7 @@ export function ClosuresPanel({ closures }: { closures: ClosureResultView[] }) {
 
   return (
     <div className="space-y-4">
-      {deleteState.error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
-          {deleteState.error}
-        </p>
-      ) : null}
-      {deleteState.success ? (
-        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
-          {deleteState.success}
-        </p>
-      ) : null}
+      <FeedbackBanner feedback={feedback} onClose={clear} />
       {closures.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-400 dark:border-slate-800 dark:bg-slate-900">
           Aún no hay cierres enviados.

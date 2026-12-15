@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   createSpecialOrder,
   paySpecialOrder,
@@ -11,6 +11,7 @@ import {
   type SpecialActionResult,
 } from "@/app/actions/special-orders";
 import { formatDateTime, formatMoney } from "@/lib/data";
+import { FeedbackBanner, useActionFeedback, useTransientFeedback } from "@/components/transient-feedback";
 
 const empty: SpecialActionResult = { ok: false };
 
@@ -73,14 +74,35 @@ export function SpecialOrdersPanel({
   const [settleState, settleAction, settlePending] = useActionState(settleSpecialOrder, empty);
   const [updateState, updateAction, updatePending] = useActionState(updateSpecialOrder, empty);
   const [cancelState, cancelAction, cancelPending] = useActionState(cancelSpecialOrder, empty);
+  const { feedback, show, clear } = useTransientFeedback();
 
-  const globalError =
-    createState.error ||
-    payState.error ||
-    advanceState.error ||
-    settleState.error ||
-    updateState.error ||
-    cancelState.error;
+  useActionFeedback(createState, show);
+  useActionFeedback(payState, show);
+  useActionFeedback(advanceState, show);
+  useActionFeedback(settleState, show);
+  useActionFeedback(updateState, show);
+  useActionFeedback(cancelState, show);
+
+  useEffect(() => {
+    if (
+      createPending ||
+      payPending ||
+      advancePending ||
+      settlePending ||
+      updatePending ||
+      cancelPending
+    ) {
+      clear();
+    }
+  }, [
+    createPending,
+    payPending,
+    advancePending,
+    settlePending,
+    updatePending,
+    cancelPending,
+    clear,
+  ]);
 
   return (
     <div className="space-y-5">
@@ -165,11 +187,7 @@ export function SpecialOrdersPanel({
           </form>
         ) : null}
 
-        {globalError ? (
-          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
-            {globalError}
-          </p>
-        ) : null}
+        <FeedbackBanner feedback={feedback} onClose={clear} className="mt-3" />
       </section>
 
       {orders.length === 0 ? (

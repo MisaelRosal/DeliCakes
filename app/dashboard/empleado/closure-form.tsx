@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   submitDailyClosure,
@@ -8,6 +8,7 @@ import {
   type ClosureFormData,
 } from "@/app/actions/closures";
 import { formatMoney } from "@/lib/data";
+import { FeedbackBanner, useActionFeedback, useTransientFeedback } from "@/components/transient-feedback";
 
 const empty: ClosureActionState = {};
 
@@ -92,6 +93,13 @@ export function ClosureForm({ data }: { data: ClosureFormData }) {
   });
 
   const [state, formAction, pending] = useActionState(submitDailyClosure, empty);
+  const { feedback, show, clear } = useTransientFeedback();
+
+  useActionFeedback(state, show);
+
+  useEffect(() => {
+    if (pending) clear();
+  }, [pending, clear]);
 
   if (data.alreadyClosed && data.todayResult) {
     const r = data.todayResult;
@@ -651,16 +659,7 @@ export function ClosureForm({ data }: { data: ClosureFormData }) {
           </div>
         </div>
 
-        {state.error ? (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
-            {state.error}
-          </p>
-        ) : null}
-        {state.success ? (
-          <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
-            {state.success} Refresca para ver el resultado.
-          </p>
-        ) : null}
+        <FeedbackBanner feedback={feedback} onClose={clear} />
 
         <button
           type="submit"

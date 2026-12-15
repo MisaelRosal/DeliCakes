@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   createProduct,
@@ -11,6 +11,7 @@ import {
   type StockBatchState,
 } from "@/app/actions/products";
 import { formatMoney, type ProductItem } from "@/lib/data";
+import { FeedbackBanner, useActionFeedback, useTransientFeedback } from "@/components/transient-feedback";
 
 const emptyState: ProductFormState = {};
 const emptyBatch: StockBatchState = {};
@@ -36,24 +37,26 @@ export function InventoryTable({ products }: { products: ProductItem[] }) {
   const [createState, createFormAction, createPending] = useActionState(createProduct, emptyState);
   const [updateState, updateFormAction, updatePending] = useActionState(updateProduct, emptyState);
   const [batchState, batchFormAction, batchPending] = useActionState(addStockBatch, emptyBatch);
+  const { feedback, show, clear } = useTransientFeedback();
+
+  useActionFeedback(createState, show);
+  useActionFeedback(updateState, show);
+  useActionFeedback(batchState, show);
+  useActionFeedback(deleteResult, show);
+
+  useEffect(() => {
+    if (createPending || updatePending || batchPending) clear();
+  }, [createPending, updatePending, batchPending, clear]);
 
   async function handleDelete(formData: FormData) {
     const id = (formData.get("id") ?? "").toString();
     setDeletingId(id);
+    clear();
     const result = await deleteProduct(formData);
     setDeleteResult(result ?? {});
     setDeletingId(null);
     if (!result?.error) router.refresh();
   }
-
-  const message =
-    createState.success ??
-    updateState.success ??
-    batchState.success ??
-    undefined;
-  const error =
-    createState.error ?? updateState.error ?? batchState.error ?? deleteResult.error ?? undefined;
-  const deleteSuccess = deleteResult.success;
 
   return (
     <div className="space-y-5">
@@ -173,21 +176,7 @@ export function InventoryTable({ products }: { products: ProductItem[] }) {
         </form>
       </section>
 
-      {message ? (
-        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
-          {message}
-        </p>
-      ) : null}
-      {deleteSuccess ? (
-        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
-          {deleteSuccess}
-        </p>
-      ) : null}
-      {error ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
-          {error}
-        </p>
-      ) : null}
+      <FeedbackBanner feedback={feedback} onClose={clear} />
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
