@@ -15,11 +15,7 @@ export function UsersPanel({ users, currentUserId }: { users: AdminUser[]; curre
   const router = useRouter();
   const [form, setForm] = useState({ name: "", email: "", password: "", role: "EMPLOYEE" });
   const [state, formAction, pending] = useActionState(createUser, emptyState);
-
-  async function handleDelete(formData: FormData) {
-    await deleteUser(formData);
-    router.refresh();
-  }
+  const [deleteState, deleteAction, deletePending] = useActionState(deleteUser, emptyState);
 
   return (
     <div className="space-y-5">
@@ -111,6 +107,16 @@ export function UsersPanel({ users, currentUserId }: { users: AdminUser[]; curre
         <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <h2 className="text-sm font-semibold">Usuarios ({users.length})</h2>
         </div>
+        {deleteState.error ? (
+          <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
+            {deleteState.error}
+          </p>
+        ) : null}
+        {deleteState.success ? (
+          <p role="status" className="border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
+            {deleteState.success}
+          </p>
+        ) : null}
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead>
@@ -141,13 +147,19 @@ export function UsersPanel({ users, currentUserId }: { users: AdminUser[]; curre
                     {user.id === currentUserId ? (
                       <span className="text-xs text-slate-400">Tú</span>
                     ) : (
-                      <form action={handleDelete}>
+                      <form
+                        action={deleteAction}
+                        onSubmit={(event) => {
+                          if (!window.confirm(`¿Eliminar al usuario ${user.name}?`)) event.preventDefault();
+                        }}
+                      >
                         <input type="hidden" name="id" value={user.id} />
                         <button
                           type="submit"
+                          disabled={deletePending}
                           className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"
                         >
-                          Eliminar
+                          {deletePending ? "Eliminando..." : "Eliminar"}
                         </button>
                       </form>
                     )}

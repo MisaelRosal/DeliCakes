@@ -1,8 +1,16 @@
 "use client";
 
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { approveDailyClosure, type ClosureResultView } from "@/app/actions/closures";
+import {
+  approveDailyClosure,
+  deleteDailyClosure,
+  type ClosureActionState,
+  type ClosureResultView,
+} from "@/app/actions/closures";
 import { CLOSURE_STATUS_LABELS, formatDate, formatMoney } from "@/lib/data";
+
+const emptyDeleteState: ClosureActionState = {};
 
 const STATUS_BADGE: Record<string, string> = {
   SUBMITTED: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400",
@@ -10,15 +18,39 @@ const STATUS_BADGE: Record<string, string> = {
   DRAFT: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
 };
 
+function differenceLabel(value: number): string {
+  if (value === 0) return "Cuadrado";
+  return value > 0 ? "Sobrante" : "Faltante";
+}
+
+function differenceColor(value: number): string {
+  if (value === 0) return "text-emerald-600 dark:text-emerald-400";
+  return value > 0 ? "text-sky-600 dark:text-sky-400" : "text-red-600 dark:text-red-400";
+}
+
+function signedMoney(value: number): string {
+  return `${value > 0 ? "+" : ""}${formatMoney(value)}`;
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className={`font-semibold tabular-nums ${tone ?? ""}`}>{value}</p>
+    </div>
+  );
+}
+
 export function ClosuresPanel({ closures }: { closures: ClosureResultView[] }) {
   const router = useRouter();
+  const [deleteState, deleteAction, deletePending] = useActionState(deleteDailyClosure, emptyDeleteState);
 
   async function handleApprove(formData: FormData) {
     await approveDailyClosure(formData);
     router.refresh();
   }
 
-  if (closures.length === 0) {
+  if (closures.length === 0 && !deleteState.error && !deleteState.success) {
     return (
       <p className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-400 dark:border-slate-800 dark:bg-slate-900">
         Aún no hay cierres enviados.
@@ -28,6 +60,21 @@ export function ClosuresPanel({ closures }: { closures: ClosureResultView[] }) {
 
   return (
     <div className="space-y-4">
+      {deleteState.error ? (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
+          {deleteState.error}
+        </p>
+      ) : null}
+      {deleteState.success ? (
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
+          {deleteState.success}
+        </p>
+      ) : null}
+      {closures.length === 0 ? (
+        <p className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-400 dark:border-slate-800 dark:bg-slate-900">
+          Aún no hay cierres enviados.
+        </p>
+      ) : null}
       {closures.map((closure) => (
         <section
           key={closure.id}
@@ -44,17 +91,18 @@ export function ClosuresPanel({ closures }: { closures: ClosureResultView[] }) {
                 </span>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                    closure.differenceLabel === "EXACTO"
-                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"
-                      : closure.differenceLabel === "SOBRANTE"
-                        ? "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-400"
-                        : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400"
+                    closure.arqueoCaptured
+                      ? closure.differenceLabel === "EXACTO"
+                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"
+                        : closure.differenceLabel === "SOBRANTE"
+                          ? "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-400"
+                          : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400"
+                      : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-400"
                   }`}
                 >
-                  {closure.differenceLabel}{" "}
-                  {closure.difference !== 0
-                    ? formatMoney(Math.abs(closure.difference))
-                    : ""}
+                  {closure.arqueoCaptured
+                    ? `${differenceLabel(closure.difference)}${closure.difference !== 0 ? ` ${formatMoney(Math.abs(closure.difference))}` : ""}`
+                    : "Arqueo pendiente"}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -65,62 +113,112 @@ export function ClosuresPanel({ closures }: { closures: ClosureResultView[] }) {
                   : ""}
               </p>
             </div>
-            {closure.status === "SUBMITTED" ? (
-              <form action={handleApprove}>
+            <div className="ml-auto flex shrink-0 flex-wrap gap-2">
+              {closure.status === "SUBMITTED" ? (
+                <form action={handleApprove}>
+                  <input type="hidden" name="id" value={closure.id} />
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+                  >
+                    Aprobar cierre
+                  </button>
+                </form>
+              ) : null}
+              <form
+                action={deleteAction}
+                onSubmit={(event) => {
+                  if (
+                    !window.confirm(
+                      `¿Eliminar el cierre del ${formatDate(closure.date)}? Se restaurará el stock y se desvincularán sus pagos.`,
+                    )
+                  ) {
+                    event.preventDefault();
+                  }
+                }}
+              >
                 <input type="hidden" name="id" value={closure.id} />
                 <button
                   type="submit"
-                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+                  disabled={deletePending}
+                  className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Aprobar cierre
+                  {deletePending ? "Eliminando..." : "Eliminar cierre"}
                 </button>
               </form>
-            ) : null}
+            </div>
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Apertura</p>
-              <p className="font-semibold tabular-nums">{formatMoney(closure.openingCash)}</p>
-            </div>
-            <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Ventas teóricas</p>
-              <p className="font-semibold tabular-nums">{formatMoney(closure.theoreticalSales)}</p>
-            </div>
-            <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Ingresos encargos</p>
-              <p className="font-semibold tabular-nums">{formatMoney(closure.totalOrderIncome)}</p>
-            </div>
-            <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Dinero esperado</p>
-              <p className="font-semibold tabular-nums">{formatMoney(closure.expectedMoney)}</p>
-            </div>
-            <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Contado (efectivo+tarjeta+transf.)</p>
-              <p className="font-semibold tabular-nums">
-                {formatMoney(closure.countedCash + closure.countedCards + closure.countedTransfers)}
-              </p>
-            </div>
-            <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Gastos</p>
-              <p className="font-semibold tabular-nums">{formatMoney(closure.totalExpenses)}</p>
-            </div>
-            <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800 sm:col-span-2">
-              <p className="text-xs text-slate-500">Diferencia</p>
-              <p
-                className={`text-lg font-bold tabular-nums ${
-                  closure.difference === 0
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : closure.difference > 0
-                      ? "text-sky-600 dark:text-sky-400"
-                      : "text-red-600 dark:text-red-400"
-                }`}
-              >
-                {closure.difference > 0 ? "+" : ""}
-                {formatMoney(closure.difference)} ({closure.differenceLabel})
-              </p>
-            </div>
+            <Stat label="Apertura" value={formatMoney(closure.openingCash)} />
+            <Stat label="Ventas efectivo" value={formatMoney(closure.cashSales)} />
+            <Stat label="Ventas tarjeta" value={formatMoney(closure.cardSales)} />
+            <Stat label="Ventas transferencia" value={formatMoney(closure.transferSales)} />
+            <Stat label="Anticipos efectivo" value={formatMoney(closure.cashOrderDeposits)} />
+            <Stat label="Abonos efectivo" value={formatMoney(closure.cashOrderPayments)} />
+            <Stat label="Encargos tarjeta" value={formatMoney(closure.cardOrderIncome)} />
+            <Stat label="Encargos transferencia" value={formatMoney(closure.transferOrderIncome)} />
+            <Stat label="Gastos en efectivo" value={formatMoney(closure.totalExpenses)} />
+            <Stat label="Retiros de efectivo" value={formatMoney(closure.cashWithdrawals)} />
+            <Stat label="Ventas teóricas" value={formatMoney(closure.theoreticalSales)} />
+            <Stat
+              label="Diferencia de ventas (declarado vs teórico)"
+              value={signedMoney(closure.salesDifference)}
+              tone={differenceColor(closure.salesDifference)}
+            />
           </div>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Stat label="Efectivo esperado" value={formatMoney(closure.expectedCash)} />
+            <Stat label="Tarjeta esperada" value={formatMoney(closure.expectedCards)} />
+            <Stat label="Transferencia esperada" value={formatMoney(closure.expectedTransfers)} />
+            <Stat label="Total esperado" value={formatMoney(closure.expectedMoney)} />
+            {closure.arqueoCaptured ? (
+              <>
+                <Stat label="Efectivo contado" value={formatMoney(closure.countedCash)} />
+                <Stat label="Tarjeta contada" value={formatMoney(closure.countedCards)} />
+                <Stat label="Transferencia contada" value={formatMoney(closure.countedTransfers)} />
+                <Stat
+                  label="Total contado"
+                  value={formatMoney(
+                    closure.countedCash + closure.countedCards + closure.countedTransfers,
+                  )}
+                />
+                <Stat
+                  label="Diferencia en efectivo"
+                  value={`${signedMoney(closure.cashDifference)} (${differenceLabel(closure.cashDifference)})`}
+                  tone={differenceColor(closure.cashDifference)}
+                />
+                <Stat
+                  label="Diferencia en tarjeta"
+                  value={`${signedMoney(closure.cardDifference)} (${differenceLabel(closure.cardDifference)})`}
+                  tone={differenceColor(closure.cardDifference)}
+                />
+                <Stat
+                  label="Diferencia en transferencia"
+                  value={`${signedMoney(closure.transferDifference)} (${differenceLabel(closure.transferDifference)})`}
+                  tone={differenceColor(closure.transferDifference)}
+                />
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+                  <p className="text-xs text-slate-500">Diferencia total</p>
+                  <p className={`text-lg font-bold tabular-nums ${differenceColor(closure.difference)}`}>
+                    {signedMoney(closure.difference)} ({differenceLabel(closure.difference)})
+                  </p>
+                </div>
+              </>
+            ) : (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950 sm:col-span-2">
+                <p className="text-xs text-amber-800 dark:text-amber-300">Arqueo final</p>
+                <p className="font-semibold text-amber-800 dark:text-amber-300">No capturado</p>
+              </div>
+            )}
+          </div>
+
+          {closure.observations ? (
+            <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-300">
+              <span className="font-semibold">Observaciones:</span> {closure.observations}
+            </p>
+          ) : null}
 
           {closure.expenses.length > 0 ? (
             <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">

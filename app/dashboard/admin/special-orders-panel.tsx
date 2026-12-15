@@ -46,6 +46,12 @@ const METHOD_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "TRANSFER", label: "Transferencia" },
 ];
 
+const PAYMENT_KIND_LABELS: Record<string, string> = {
+  DEPOSIT: "Anticipo",
+  PARTIAL_PAYMENT: "Abono",
+  FINAL_PAYMENT: "Pago final",
+};
+
 type SpecialOrderLite = Awaited<
   ReturnType<typeof import("@/app/actions/special-orders").getSpecialOrders>
 >[number];
@@ -59,6 +65,7 @@ export function SpecialOrdersPanel({
 }) {
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [updatedOrderId, setUpdatedOrderId] = useState<string | null>(null);
 
   const [createState, createAction, createPending] = useActionState(createSpecialOrder, empty);
   const [payState, payAction, payPending] = useActionState(paySpecialOrder, empty);
@@ -226,6 +233,7 @@ export function SpecialOrdersPanel({
                 {editing && canManage ? (
                   <form
                     action={updateAction}
+                    onSubmit={() => setUpdatedOrderId(order.id)}
                     className="mt-4 grid gap-3 rounded-lg border border-slate-100 bg-slate-50 p-4 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-800/40"
                   >
                     <input type="hidden" name="orderId" value={order.id} />
@@ -266,9 +274,16 @@ export function SpecialOrdersPanel({
                         {updatePending ? "..." : "Guardar cambios"}
                       </button>
                       <button type="button" onClick={() => setEditingId(null)} className={secondaryBtn}>
-                        Cancelar edición
+                        {updateState.ok && !updatePending && updatedOrderId === order.id
+                          ? "Cerrar edición"
+                          : "Cancelar edición"}
                       </button>
                     </div>
+                    {updateState.ok && !updatePending && updatedOrderId === order.id ? (
+                      <p role="status" className="sm:col-span-2 text-sm text-emerald-700 dark:text-emerald-400">
+                        Cambios guardados correctamente.
+                      </p>
+                    ) : null}
                   </form>
                 ) : null}
 
@@ -276,7 +291,7 @@ export function SpecialOrdersPanel({
                   <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
                     {order.payments.map((p) => (
                       <li key={p.id}>
-                        {formatDateTime(p.createdAt)} ·{" "}
+                        {formatDateTime(p.createdAt)} · {PAYMENT_KIND_LABELS[p.kind] ?? "Pago"} ·{" "}
                         {METHOD_OPTIONS.find((m) => m.value === p.method)?.label ?? p.method} ·{" "}
                         <span className="font-semibold text-slate-700 dark:text-slate-200">
                           {formatMoney(p.amount)}

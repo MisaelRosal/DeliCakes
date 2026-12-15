@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 450" fill="none">
+  <defs>
+    <linearGradient id="berry-orange" x1="70" y1="120" x2="260" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#970D37" />
+      <stop offset="1" stop-color="#FF8A24" />
+    </linearGradient>
+    <linearGradient id="wordmark" x1="138" y1="350" x2="642" y2="350" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF8A24" />
+      <stop offset="0.51" stop-color="#E85926" />
+      <stop offset="1" stop-color="#970D37" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(224 8)">
+    <path d="M166 32c7-19 23-31 42-34" stroke="#FF8A24" stroke-width="6" stroke-linecap="round" />
+    <circle cx="160" cy="49" r="22" fill="#970D37" />
+    <path d="M81 117c-17-14-6-34 26-42-15 14-13 27 5 31 24 6 51-13 82-12-27-16-46-12-64-24-15-10-4-25 18-21 16-18 45-12 53 12 26 1 46 16 36 33-8 14-25 15-44 8 29 13 62 28 62 52 0 25-26 38-52 31-27-8-45-10-70 2-33 16-67 2-66-21 1-17 14-28 37-38-27 9-31 28-13 39 20 13 49-4 75-11 28-8 50 1 63 5-3-20-30-29-62-30-37-1-63 18-89 11-18-5-19-15-7-25Z" fill="url(#berry-orange)" />
+    <path d="M91 189c33 10 105 11 138 0l-22 76c-16 16-76 17-93 0l-23-76Z" stroke="#FF8A24" stroke-width="6" stroke-linejoin="round" />
+    <path d="m112 197 19 65m21-65 8 70m30-70-17 70m39-72-24 67" stroke="#FF8A24" stroke-width="5" stroke-linecap="round" />
+  </g>
+  <text x="384" y="365" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="112" letter-spacing="0" fill="url(#wordmark)">DeliCakes</text>
+  <path d="M247 404h103m68 0h103" stroke="#970D37" stroke-width="4" />
+  <path d="M384 417c-5-9-17-8-17 2 0 8 17 20 17 20s17-12 17-20c0-10-12-11-17-2Z" fill="#FF8A24" />
+</svg>

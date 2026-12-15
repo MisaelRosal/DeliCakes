@@ -6,6 +6,7 @@ import { InventoryTable } from "@/app/dashboard/admin/inventory-table";
 import { UsersPanel } from "@/app/dashboard/admin/users-panel";
 import { ClosuresPanel } from "@/app/dashboard/admin/closures-panel";
 import { SpecialOrdersPanel } from "@/app/dashboard/admin/special-orders-panel";
+import { BrandLogo } from "@/components/brand-logo";
 import type { AdminUser } from "@/app/actions/users";
 import type { ClosureResultView } from "@/app/actions/closures";
 import type { ProductItem } from "@/lib/data";
@@ -47,9 +48,7 @@ export function AdminPanel({
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white dark:bg-white dark:text-slate-900">
-              D
-            </span>
+            <BrandLogo className="h-8 w-8" />
             <div className="leading-tight">
               <p className="text-sm font-semibold">DeliCakes</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">Administración</p>

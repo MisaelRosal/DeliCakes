@@ -11,6 +11,9 @@ CREATE TYPE "public"."Role" AS ENUM ('ADMIN', 'EMPLOYEE');
 CREATE TYPE "public"."CashMethod" AS ENUM ('CASH', 'CARD', 'TRANSFER');
 
 -- CreateEnum
+CREATE TYPE "public"."OrderPaymentKind" AS ENUM ('DEPOSIT', 'PARTIAL_PAYMENT', 'FINAL_PAYMENT');
+
+-- CreateEnum
 CREATE TYPE "public"."SpecialOrderStatus" AS ENUM ('CONFIRMED', 'IN_PRODUCTION', 'READY', 'DELIVERED', 'CANCELLED');
 
 -- CreateEnum
@@ -49,6 +52,10 @@ CREATE TABLE "public"."DailyClosure" (
     "date" DATE NOT NULL,
     "status" "public"."ClosureStatus" NOT NULL DEFAULT 'DRAFT',
     "openingCash" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "cashSales" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "cardSales" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "transferSales" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "cashWithdrawals" DECIMAL(10,2) NOT NULL DEFAULT 0,
     "countedCash" DECIMAL(10,2) NOT NULL DEFAULT 0,
     "countedCards" DECIMAL(10,2) NOT NULL DEFAULT 0,
     "countedTransfers" DECIMAL(10,2) NOT NULL DEFAULT 0,
@@ -56,8 +63,21 @@ CREATE TABLE "public"."DailyClosure" (
     "expenses" TEXT NOT NULL DEFAULT '[]',
     "theoreticalSales" DECIMAL(10,2) NOT NULL DEFAULT 0,
     "totalOrderIncome" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "cashOrderDeposits" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "cashOrderPayments" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "cardOrderIncome" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "transferOrderIncome" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "expectedCash" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "expectedCards" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "expectedTransfers" DECIMAL(10,2) NOT NULL DEFAULT 0,
     "expectedMoney" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "cashDifference" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "cardDifference" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "transferDifference" DECIMAL(10,2) NOT NULL DEFAULT 0,
     "difference" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "salesDifference" DECIMAL(10,2) NOT NULL DEFAULT 0,
+    "observations" TEXT NOT NULL DEFAULT '',
+    "arqueoCaptured" BOOLEAN NOT NULL DEFAULT false,
     "submittedById" TEXT,
     "submittedAt" TIMESTAMP(3),
     "approvedById" TEXT,
@@ -115,6 +135,7 @@ CREATE TABLE "public"."OrderPayment" (
     "specialOrderId" TEXT NOT NULL,
     "amount" DECIMAL(10,2) NOT NULL,
     "method" "public"."CashMethod" NOT NULL,
+    "kind" "public"."OrderPaymentKind" NOT NULL DEFAULT 'PARTIAL_PAYMENT',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "closureId" TEXT,
 

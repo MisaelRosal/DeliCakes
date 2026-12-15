@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { Prisma, CashMethod, SpecialOrderStatus } from "@prisma/client";
+import { Prisma, CashMethod, OrderPaymentKind, SpecialOrderStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireSession, requireRole } from "@/lib/auth";
 
@@ -11,6 +11,7 @@ export type PaymentView = {
   id: string;
   amount: number;
   method: CashMethod;
+  kind: OrderPaymentKind;
   createdAt: string;
 };
 
@@ -45,7 +46,13 @@ function serializeSpecialOrder(order: {
   paidAmount: Prisma.Decimal | number;
   status: SpecialOrderStatus;
   createdAt: Date;
-  payments: Array<{ id: string; amount: Prisma.Decimal | number; method: CashMethod; createdAt: Date }>;
+  payments: Array<{
+    id: string;
+    amount: Prisma.Decimal | number;
+    method: CashMethod;
+    kind: OrderPaymentKind;
+    createdAt: Date;
+  }>;
 }): SpecialOrderView {
   const totalPrice = Number(order.totalPrice);
   const paidAmount = Number(order.paidAmount);
@@ -64,6 +71,7 @@ function serializeSpecialOrder(order: {
       id: p.id,
       amount: Number(p.amount),
       method: p.method,
+      kind: p.kind,
       createdAt: p.createdAt.toISOString(),
     })),
   };
@@ -132,6 +140,7 @@ export async function createSpecialOrder(
             specialOrderId: order.id,
             amount: new Prisma.Decimal(deposit.toFixed(2)),
             method,
+            kind: "DEPOSIT",
           },
         });
       }
@@ -223,11 +232,16 @@ export async function paySpecialOrder(
         throw new Error(`El abono excede el saldo pendiente (${balance.toFixed(2)}).`);
       }
 
+      const newPaid = Math.round((Number(order.paidAmount) + amount) * 100) / 100;
+      const kind: OrderPaymentKind =
+        newPaid >= Number(order.totalPrice) - 0.001 ? "FINAL_PAYMENT" : "PARTIAL_PAYMENT";
+
       await tx.orderPayment.create({
         data: {
           specialOrderId: order.id,
           amount: new Prisma.Decimal(amount.toFixed(2)),
           method,
+          kind,
         },
       });
 
@@ -312,6 +326,7 @@ export async function settleSpecialOrder(
             specialOrderId: order.id,
             amount: new Prisma.Decimal(balance.toFixed(2)),
             method: settleMethod,
+            kind: "FINAL_PAYMENT",
           },
         });
 

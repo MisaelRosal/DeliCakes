@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { loginAction, type AuthState } from "@/app/actions/auth";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const initialState: AuthState = {};
@@ -12,17 +13,14 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
       <div className="w-full max-w-md">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white dark:bg-white dark:text-slate-900">
-              D
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">DeliCakes</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Acceso a sucursal</p>
-            </div>
+        <div className="relative mb-6 flex min-h-36 items-center justify-center">
+          <div className="flex flex-col items-center gap-1">
+            <BrandLogo variant="full" className="h-auto w-52" priority />
+            <p className="text-xs text-slate-500 dark:text-slate-400">Acceso a sucursal</p>
           </div>
-          <ThemeToggle />
+          <div className="absolute right-0 top-0">
+            <ThemeToggle />
+          </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">

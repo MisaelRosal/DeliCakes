@@ -91,14 +91,21 @@ export async function createUser(_prev: UserFormState, formData: FormData): Prom
   return { success: `Usuario ${name} creado correctamente.` };
 }
 
-export async function deleteUser(formData: FormData): Promise<void> {
+export async function deleteUser(_prev: UserFormState, formData: FormData): Promise<UserFormState> {
   const current = await requireRole("ADMIN");
 
   const id = (formData.get("id") ?? "").toString();
-  if (!id || id === current.id) return;
+  if (!id) return { error: "No se encontró el usuario que quieres eliminar." };
+  if (id === current.id) return { error: "No puedes eliminar tu propio usuario." };
 
-  if (!process.env.DATABASE_URL) return;
+  if (!process.env.DATABASE_URL) return { error: "DATABASE_URL no configurado." };
 
-  await db.user.delete({ where: { id } }).catch(() => undefined);
+  try {
+    await db.user.delete({ where: { id } });
+  } catch {
+    return { error: "No se pudo eliminar el usuario. Puede tener registros asociados." };
+  }
+
   revalidatePath("/dashboard/admin");
+  return { success: "Usuario eliminado correctamente." };
 }

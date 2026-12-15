@@ -18,6 +18,12 @@ enum CashMethod {
   TRANSFER
 }
 
+enum OrderPaymentKind {
+  DEPOSIT
+  PARTIAL_PAYMENT
+  FINAL_PAYMENT
+}
+
 enum SpecialOrderStatus {
   CONFIRMED
   IN_PRODUCTION
@@ -62,6 +68,10 @@ model DailyClosure {
   date             DateTime      @db.Date @unique
   status           ClosureStatus @default(DRAFT)
   openingCash      Decimal       @default(0) @db.Decimal(10, 2)
+  cashSales        Decimal       @default(0) @db.Decimal(10, 2)
+  cardSales        Decimal       @default(0) @db.Decimal(10, 2)
+  transferSales    Decimal       @default(0) @db.Decimal(10, 2)
+  cashWithdrawals  Decimal       @default(0) @db.Decimal(10, 2)
   countedCash      Decimal       @default(0) @db.Decimal(10, 2)
   countedCards     Decimal       @default(0) @db.Decimal(10, 2)
   countedTransfers Decimal       @default(0) @db.Decimal(10, 2)
@@ -69,8 +79,21 @@ model DailyClosure {
   expenses         String        @default("[]")
   theoreticalSales Decimal       @default(0) @db.Decimal(10, 2)
   totalOrderIncome Decimal       @default(0) @db.Decimal(10, 2)
+  cashOrderDeposits   Decimal    @default(0) @db.Decimal(10, 2)
+  cashOrderPayments   Decimal    @default(0) @db.Decimal(10, 2)
+  cardOrderIncome     Decimal    @default(0) @db.Decimal(10, 2)
+  transferOrderIncome Decimal    @default(0) @db.Decimal(10, 2)
+  expectedCash      Decimal      @default(0) @db.Decimal(10, 2)
+  expectedCards     Decimal      @default(0) @db.Decimal(10, 2)
+  expectedTransfers Decimal      @default(0) @db.Decimal(10, 2)
   expectedMoney    Decimal       @default(0) @db.Decimal(10, 2)
+  cashDifference      Decimal    @default(0) @db.Decimal(10, 2)
+  cardDifference      Decimal    @default(0) @db.Decimal(10, 2)
+  transferDifference  Decimal    @default(0) @db.Decimal(10, 2)
   difference       Decimal       @default(0) @db.Decimal(10, 2)
+  salesDifference     Decimal    @default(0) @db.Decimal(10, 2)
+  observations        String     @default("")
+  arqueoCaptured      Boolean    @default(false)
   submittedById    String?
   submittedBy      User?         @relation("ClosureSubmitter", fields: [submittedById], references: [id])
   submittedAt      DateTime?
@@ -128,6 +151,7 @@ model OrderPayment {
   specialOrder   SpecialOrder  @relation(fields: [specialOrderId], references: [id])
   amount         Decimal       @db.Decimal(10, 2)
   method         CashMethod
+  kind           OrderPaymentKind @default(PARTIAL_PAYMENT)
   createdAt      DateTime      @default(now())
   closureId      String?
   closure        DailyClosure? @relation(fields: [closureId], references: [id])

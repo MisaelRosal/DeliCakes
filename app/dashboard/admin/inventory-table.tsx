@@ -30,15 +30,20 @@ export function InventoryTable({ products }: { products: ProductItem[] }) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [createForm, setCreateForm] = useState(emptyForm);
+  const [deleteResult, setDeleteResult] = useState<ProductFormState>({});
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [createState, createFormAction, createPending] = useActionState(createProduct, emptyState);
   const [updateState, updateFormAction, updatePending] = useActionState(updateProduct, emptyState);
   const [batchState, batchFormAction, batchPending] = useActionState(addStockBatch, emptyBatch);
 
   async function handleDelete(formData: FormData) {
+    const id = (formData.get("id") ?? "").toString();
+    setDeletingId(id);
     const result = await deleteProduct(formData);
-    if (result?.error) alert(result.error);
-    router.refresh();
+    setDeleteResult(result ?? {});
+    setDeletingId(null);
+    if (!result?.error) router.refresh();
   }
 
   const message =
@@ -47,7 +52,8 @@ export function InventoryTable({ products }: { products: ProductItem[] }) {
     batchState.success ??
     undefined;
   const error =
-    createState.error ?? updateState.error ?? batchState.error ?? undefined;
+    createState.error ?? updateState.error ?? batchState.error ?? deleteResult.error ?? undefined;
+  const deleteSuccess = deleteResult.success;
 
   return (
     <div className="space-y-5">
@@ -170,6 +176,11 @@ export function InventoryTable({ products }: { products: ProductItem[] }) {
       {message ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
           {message}
+        </p>
+      ) : null}
+      {deleteSuccess ? (
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-400">
+          {deleteSuccess}
         </p>
       ) : null}
       {error ? (
@@ -323,10 +334,15 @@ export function InventoryTable({ products }: { products: ProductItem[] }) {
                               <button type="button" onClick={() => setEditingId(product.id)} className={ghostBtn}>
                                 Editar
                               </button>
-                              <form action={handleDelete}>
+                              <form
+                                action={handleDelete}
+                                onSubmit={(event) => {
+                                  if (!window.confirm(`¿Eliminar el producto ${product.name}?`)) event.preventDefault();
+                                }}
+                              >
                                 <input type="hidden" name="id" value={product.id} />
-                                <button type="submit" className={dangerBtn}>
-                                  Eliminar
+                                <button type="submit" disabled={deletingId === product.id} className={dangerBtn}>
+                                  {deletingId === product.id ? "Eliminando..." : "Eliminar"}
                                 </button>
                               </form>
                             </>

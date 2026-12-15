@@ -6,6 +6,7 @@ import { getSpecialOrders } from "@/app/actions/special-orders";
 import { getClosureFormData } from "@/app/actions/closures";
 import { ClosureForm } from "@/app/dashboard/empleado/closure-form";
 import { SpecialOrdersPanel } from "@/app/dashboard/admin/special-orders-panel";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { formatMoney } from "@/lib/data";
 
@@ -29,9 +30,7 @@ export default async function EmpleadoPage({
       <div className="mx-auto flex max-w-7xl flex-col gap-6">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white dark:bg-white dark:text-slate-900">
-              D
-            </span>
+            <BrandLogo className="h-9 w-9" />
             <div>
               <p className="text-sm font-semibold">DeliCakes</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
