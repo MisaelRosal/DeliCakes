@@ -1,44 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE_NAME, decodeSessionToken } from "@/lib/session";
 
-function parseSession(value: string | undefined) {
-  if (!value) return null;
-
-  try {
-    return JSON.parse(value) as { role?: string };
-  } catch {
-    return null;
-  }
-}
-
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const session = parseSession(request.cookies.get("session")?.value);
-
+  const session = await decodeSessionToken(request.cookies.get(SESSION_COOKIE_NAME)?.value);
   const homeDestination = session?.role === "ADMIN" ? "/dashboard/admin" : "/dashboard/empleado";
-
-  if ((pathname === "/login" || pathname === "/") && session) {
-    return NextResponse.redirect(new URL(homeDestination, request.url));
-  }
 
   if (pathname.startsWith("/dashboard")) {
     if (!session) {
       const target = new URL("/login", request.url);
       target.searchParams.set("redirect", pathname + search);
-      return NextResponse.redirect(target);
+      const response = NextResponse.redirect(target);
+      response.headers.set("Cache-Control", "no-store, must-revalidate");
+      return response;
     }
 
     if (pathname.startsWith("/dashboard/admin") && session.role !== "ADMIN") {
       return NextResponse.redirect(new URL("/dashboard/empleado?error=access-denied", request.url));
     }
+
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "no-store, must-revalidate");
+    return response;
   }
 
-  if (pathname === "/" && !session) {
-    return NextResponse.redirect(new URL("/login", request.url));
+  if (pathname === "/") {
+    return NextResponse.redirect(new URL(session ? homeDestination : "/login", request.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/", "/login", "/dashboard/:path*"],
+  matcher: ["/", "/dashboard", "/dashboard/:path*"],
 };

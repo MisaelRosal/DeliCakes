@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { requireRole } from "@/lib/auth";
 import { logoutAction } from "@/app/actions/auth";
 import { getAdminProducts } from "@/app/actions/products";
 import { getSpecialOrders } from "@/app/actions/special-orders";
@@ -8,9 +7,7 @@ import { listUsers } from "@/app/actions/users";
 import { AdminPanel } from "@/app/dashboard/admin/admin-panel";
 
 export default async function AdminPage() {
-  const session = await getSessionUser();
-  if (!session) redirect("/login");
-  if (session.role !== "ADMIN") redirect("/dashboard/empleado?error=access-denied");
+  const session = await requireRole("ADMIN");
 
   const [products, specialOrders, closures, users] = await Promise.all([
     getAdminProducts(),

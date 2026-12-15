@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { requireSession } from "@/lib/auth";
 import { logoutAction } from "@/app/actions/auth";
 import { getEmployeeProducts } from "@/app/actions/products";
 import { getSpecialOrders } from "@/app/actions/special-orders";
@@ -13,8 +12,7 @@ import { formatMoney } from "@/lib/data";
 export default async function EmpleadoPage({
   searchParams,
 }: PageProps<"/dashboard/empleado">) {
-  const session = await getSessionUser();
-  if (!session) redirect("/login");
+  const session = await requireSession();
 
   const params = await searchParams;
   const accessDenied = params.error === "access-denied";

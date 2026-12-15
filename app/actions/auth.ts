@@ -19,6 +19,10 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
     return { error: "DATABASE_URL no configurado. Revisa tu archivo .env." };
   }
 
+  if (!process.env.AUTH_SECRET) {
+    return { error: "AUTH_SECRET no configurado en el servidor. Revisa tu archivo .env." };
+  }
+
   try {
     const user = await db.user.findUnique({ where: { email } });
 

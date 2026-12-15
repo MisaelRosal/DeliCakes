@@ -8,7 +8,7 @@ Gestión de pedidos, inventario y cierre diario para una sola sucursal.
 - TypeScript
 - Tailwind CSS (estética shadcn/ui)
 - Prisma ORM + PostgreSQL
-- Autenticación por cookie con roles `ADMIN` / `EMPLOYEE` y protección en `middleware.ts`
+- Autenticación por cookie firmada (HMAC) con roles `ADMIN` / `EMPLOYEE`, expiración de 12 horas y protección en `middleware.ts`
 
 ## Configuración
 
@@ -16,10 +16,17 @@ Gestión de pedidos, inventario y cierre diario para una sola sucursal.
 
    Si ya tienes una base de datos de una versión anterior, ejecuta también [`prisma/update-arqueo-caja.sql`](prisma/update-arqueo-caja.sql) para agregar los campos del arqueo de caja y el tipo de movimiento de los pagos.
 
-2. **Configurar la variable de entorno**: copia `.env.example` como `.env` y pon tu cadena de conexión:
+2. **Configurar las variables de entorno**: copia `.env.example` como `.env` y completa la conexión y el secreto de sesión:
 
    ```env
    DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/delicakes?schema=public"
+   AUTH_SECRET="una-cadena-larga-y-aleatoria"
+   ```
+
+   Genera `AUTH_SECRET` con:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
 
 3. **Generar el cliente de Prisma** (si aún no se hizo):
